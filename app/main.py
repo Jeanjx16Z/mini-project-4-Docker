@@ -7,6 +7,9 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from pydantic import BaseModel, Field
 
 from app.agent import MODEL, agent
+from pathlib import Path
+
+from fastapi.staticfiles import StaticFiles
 
 # Logger uvicorn agar pesan INFO tampil bersama access log di terminal
 logger = logging.getLogger("uvicorn.error")
@@ -88,3 +91,11 @@ def chat(req: ChatRequest) -> ChatResponse:
         respons.langkah_tool = langkah
         respons.respons_mentah = _bersihkan_konten(pesan[-1].content)
     return respons
+
+# UI hasil build Vite, disajikan satu port dengan API. Hanya dipasang jika folder ada
+# (saat pengembangan UI memakai server Vite sendiri).
+STATIC_DIR = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+if STATIC_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="ui")
+else:
+    logger.warning("Folder UI tidak ditemukan: %s (hanya API yang aktif)", STATIC_DIR)
